@@ -1,0 +1,96 @@
+# ── Global ────────────────────────────────────────────────────
+global:
+  namespace: secureshop-dev
+  environment: development
+
+# ── Frontend ──────────────────────────────────────────────────
+frontend:
+  replicas: 2
+  image:
+    repository: nginx
+    tag: "1.25-alpine"
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "100m"
+    limits:
+      memory: "128Mi"
+      cpu: "200m"
+  hpa:
+    minReplicas: 2
+    maxReplicas: 6
+    cpuUtilization: 60
+
+# ── Backend ───────────────────────────────────────────────────
+backend:
+  replicas: 2
+  image:
+    repository: python
+    tag: "3.11-slim"
+  service:
+    type: ClusterIP
+    port: 5000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "300m"
+  hpa:
+    minReplicas: 2
+    maxReplicas: 8
+    cpuUtilization: 60
+
+# ── Auth ──────────────────────────────────────────────────────
+auth:
+  replicas: 1
+  image:
+    repository: python
+    tag: "3.11-slim"
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "100m"
+    limits:
+      memory: "128Mi"
+      cpu: "200m"
+
+# ── Database ──────────────────────────────────────────────────
+database:
+  image:
+    repository: postgres
+    tag: "15-alpine"
+  service:
+    type: ClusterIP
+    port: 5432
+  storage: 1Gi
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# ── Config ────────────────────────────────────────────────────
+config:
+  dbName: secureshop
+  dbHost: postgres-svc
+  dbPort: "5432"
+  appEnv: development
+
+# ── Resource Quota ────────────────────────────────────────────
+quota:
+  requestsCpu: "2"
+  requestsMemory: 2Gi
+  limitsCpu: "4"
+  limitsMemory: 4Gi
+  pods: "20"

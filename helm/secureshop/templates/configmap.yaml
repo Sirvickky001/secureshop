@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-html
+  namespace: secureshop-dev
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+      <title>SecureShop — Premium Footwear</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f9f9f9; color: #1a1a1a; }
+        header { background: #1a1a1a; color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.8rem; letter-spacing: 2px; }
+        nav a { color: white; text-decoration: none; margin-left: 20px; font-size: 0.95rem; }
+        .hero { background: linear-gradient(135deg, #1a1a1a, #4a4a4a); color: white; text-align: center; padding: 100px 20px; }
+        .hero h2 { font-size: 3rem; margin-bottom: 15px; }
+        .hero p { font-size: 1.2rem; margin-bottom: 30px; color: #ccc; }
+        .hero button { background: white; color: #1a1a1a; border: none; padding: 14px 36px; font-size: 1rem; font-weight: bold; cursor: pointer; border-radius: 4px; }
+        .products { padding: 60px 40px; }
+        .products h3 { font-size: 1.8rem; margin-bottom: 30px; text-align: center; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+        .card { background: white; border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card .emoji { font-size: 4rem; margin-bottom: 12px; }
+        .card h4 { font-size: 1rem; margin-bottom: 6px; }
+        .card .price { color: #555; margin-bottom: 14px; }
+        .card button { background: #1a1a1a; color: white; border: none; padding: 10px 24px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+        footer { background: #1a1a1a; color: #aaa; text-align: center; padding: 24px; font-size: 0.85rem; }
+      </style>
+    </head>
+    <body>
+      <header>
+        <h1>SECURESHOP</h1>
+        <nav>
+          <a href="#">Home</a>
+          <a href="#">Shop</a>
+          <a href="#">About</a>
+          <a href="#">Cart 🛒</a>
+        </nav>
+      </header>
+      <div class="hero">
+        <h2>Step Into Style</h2>
+        <p>Premium footwear for every occasion</p>
+        <button>Shop Now</button>
+      </div>
+      <div class="products">
+        <h3>Featured Collection</h3>
+        <div class="grid">
+          <div class="card">
+            <div class="emoji">👟</div>
+            <h4>Air Runner Pro</h4>
+            <p class="price">$129.99</p>
+            <button>Add to Cart</button>
+          </div>
+          <div class="card">
+            <div class="emoji">👞</div>
+            <h4>Classic Oxford</h4>
+            <p class="price">$189.99</p>
+            <button>Add to Cart</button>
+          </div>
+          <div class="card">
+            <div class="emoji">👠</div>
+            <h4>Heeled Elegance</h4>
+            <p class="price">$149.99</p>
+            <button>Add to Cart</button>
+          </div>
+          <div class="card">
+            <div class="emoji">🥾</div>
+            <h4>Trail Blazer Boot</h4>
+            <p class="price">$219.99</p>
+            <button>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <p>&copy; 2026 SecureShop. All rights reserved. Running on Kubernetes 🚀</p>
+      </footer>
+    </body>
+    </html>
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    events {
+      worker_connections 1024;
+    }
+    http {
+      include       /etc/nginx/mime.types;
+      default_type  application/octet-stream;
+      sendfile      on;
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path       /tmp/proxy_temp;
+      fastcgi_temp_path     /tmp/fastcgi_temp;
+      uwsgi_temp_path       /tmp/uwsgi_temp;
+      scgi_temp_path        /tmp/scgi_temp;
+      server {
+        listen 80;
+        server_name localhost;
+        root /usr/share/nginx/html;
+        index index.html;
+        location / {
+          try_files $uri $uri/ /index.html;
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: secureshop-dev
+data:
+  DB_HOST: "postgres-svc"
+  DB_PORT: "5432"
+  DB_NAME: "secureshop"
+  APP_ENV: "development"
+  BACKEND_URL: "http://backend-svc:5000"
+  AUTH_URL: "http://auth-svc:8080"

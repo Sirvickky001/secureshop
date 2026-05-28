@@ -1,0 +1,63 @@
+driver:
+  kind: ebpf
+
+customRules:
+  custom-rules.yaml: |-
+    - rule: Unexpected Shell in Frontend
+      desc: Detect shell execution inside the frontend container
+      condition: >
+        spawned_process and
+        container.name = "frontend" and
+        proc.name in (shell_binaries)
+      output: >
+        Shell executed in frontend container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: WARNING
+      tags: [secureshop, frontend, shell]
+
+    - rule: Unexpected Shell in Backend
+      desc: Detect shell execution inside the backend container
+      condition: >
+        spawned_process and
+        container.name = "backend" and
+        proc.name in (shell_binaries)
+      output: >
+        Shell executed in backend container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: WARNING
+      tags: [secureshop, backend, shell]
+
+    - rule: Database Write Outside Transaction
+      desc: Detect unexpected write processes inside postgres container
+      condition: >
+        spawned_process and
+        container.name = "postgres" and
+        not proc.name in (postgres, pg_dump, psql, sh)
+      output: >
+        Unexpected process in postgres container
+        (user=%user.name command=%proc.cmdline container=%container.name)
+      priority: ERROR
+      tags: [secureshop, database]
+
+    - rule: Sensitive File Access in SecureShop
+      desc: Detect reads of sensitive files inside any secureshop container
+      condition: >
+        open_read and
+        container.name in (frontend, backend, auth, postgres) and
+        fd.name in (/etc/passwd, /etc/shadow, /etc/hosts, /proc/self/environ)
+      output: >
+        Sensitive file read in secureshop container
+        (user=%user.name file=%fd.name container=%container.name)
+      priority: CRITICAL
+      tags: [secureshop, sensitive-file]
+
+    - rule: Outbound Connection from Database
+      desc: Postgres should never initiate outbound connections
+      condition: >
+        outbound and
+        container.name = "postgres"
+      output: >
+        Unexpected outbound connection from postgres
+        (user=%user.name connection=%fd.name container=%container.name)
+      priority: CRITICAL
+      tags: [secureshop, database, network]

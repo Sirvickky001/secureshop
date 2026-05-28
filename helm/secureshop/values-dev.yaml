@@ -1,0 +1,20 @@
+global:
+  namespace: secureshop-dev
+  environment: development
+
+frontend:
+  replicas: 2
+  hpa:
+    maxReplicas: 6
+
+backend:
+  replicas: 2
+  hpa:
+    maxReplicas: 8
+
+config:
+  appEnv: development
+
+quota:
+  requestsCpu: "2"
+  limitsCpu: "4"

@@ -1,0 +1,80 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migration
+  namespace: secureshop-dev
+spec:
+  ttlSecondsAfterFinished: 120
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: migration
+        image: postgres:15-alpine
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DB_PASSWORD
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: DB_HOST
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: DB_NAME
+        command:
+        - /bin/sh
+        - -c
+        - |
+          echo "Running DB migration..."
+          psql -h $DB_HOST -U postgres -d $DB_NAME -c "
+            CREATE TABLE IF NOT EXISTS customers (
+              id SERIAL PRIMARY KEY,
+              full_name VARCHAR(100) NOT NULL,
+              email VARCHAR(150) UNIQUE NOT NULL,
+              phone VARCHAR(20),
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS orders (
+              id SERIAL PRIMARY KEY,
+              customer_id INT REFERENCES customers(id),
+              product_name VARCHAR(100) NOT NULL,
+              quantity INT NOT NULL,
+              price DECIMAL(10,2) NOT NULL,
+              ordered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS products (
+              id SERIAL PRIMARY KEY,
+              name VARCHAR(100) NOT NULL,
+              price DECIMAL(10,2) NOT NULL,
+              stock INT DEFAULT 0,
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+          "
+          echo "Migration complete."
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
